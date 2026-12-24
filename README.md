@@ -80,6 +80,10 @@
 <img src="https://img.shields.io/badge/GitHub-0A101F?style=for-the-badge&logo=github&logoColor=22D3EE&labelColor=0A101F" alt="GitHub" />
 </a>
 &nbsp;&nbsp;
+<a href="https://aditya-kollapudi-portfolio.vercel.app/">
+<img src="https://img.shields.io/badge/Portfolio-0A101F?style=for-the-badge&logo=vercel&logoColor=A78BFA&labelColor=0A101F" alt="Portfolio" />
+</a>
+&nbsp;&nbsp;
 <a href="https://github.com/adityakollapudi">
 <img src="https://api.visitorbadge.io/api/visitors?path=adityakollapudi.adityakollapudi&label=PROFILE%20VIEWS&labelColor=%230A101F&countColor=%237C3AED&style=for-the-badge" alt="Profile Views" />
 </a>
