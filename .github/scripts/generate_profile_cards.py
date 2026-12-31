@@ -31,6 +31,10 @@ THEMES = {
     "light": {"bg": "#FFFFFF", "fg": "#0F172A", "muted": "#475569", "border": "#d0d7de",
               "accent": "#067A92", "palette": ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]},
 }
+# GitHub's selected appearance can differ from the browser/OS color scheme.
+# Give both dashboard panels a fixed palette that matches the profile banner.
+CARD_THEME = {**THEMES["dark"], "bg": "#0B1220", "border": "#263448",
+              "fg": "#F1F5F9", "muted": "#A8B6C9", "accent": "#22D3EE"}
 
 
 def request(path, token, payload=None):
@@ -251,8 +255,8 @@ def draw_public_stats(stats, theme):
 
 def draw_dashboard(calendar, days, stats, theme):
     """One atomic image: streak, stats, and heatmap in the original order."""
-    cards = [draw_streak_card(calendar, days, theme),
-             draw_public_stats(stats, theme), draw_calendar(calendar, days, theme)]
+    cards = [draw_streak_card(calendar, days, CARD_THEME),
+             draw_public_stats(stats, CARD_THEME), draw_calendar(calendar, days, theme)]
     import xml.etree.ElementTree as ET
     offset = 0
     parts = []
@@ -277,7 +281,7 @@ def main():
     args.out.mkdir(parents=True, exist_ok=True)
     for name, theme in THEMES.items():
         (args.out / f"contribution-calendar-{name}.svg").write_text(draw_dashboard(calendar, days, stats, theme), encoding="utf-8")
-        (args.out / f"profile-stats-{name}.svg").write_text(draw_public_stats(stats, theme), encoding="utf-8")
+        (args.out / f"profile-stats-{name}.svg").write_text(draw_public_stats(stats, CARD_THEME), encoding="utf-8")
     print(f"Verified {calendar['totalContributions']} contributions across {len(days)} calendar days ({days[0][0]} to {days[-1][0]})")
 
 

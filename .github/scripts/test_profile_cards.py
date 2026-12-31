@@ -3,7 +3,7 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import date, timedelta
 
-from generate_profile_cards import (LEVELS, THEMES, draw_calendar, draw_dashboard,
+from generate_profile_cards import (LEVELS, THEMES, CARD_THEME, draw_calendar, draw_dashboard,
                                     draw_public_stats, draw_streak_card, normalize, streaks,
                                     streak_details, snake_overlay)
 
@@ -111,6 +111,18 @@ class CalendarTests(unittest.TestCase):
             self.assertIn('repository statistics', cards[1].attrib['aria-label'])
             self.assertIn('2026-12-29: 3 contributions', output)
             self.assertEqual(int(cards[-1].attrib['y']) + int(cards[-1].attrib['height']), int(root.attrib['height']))
+
+    def test_dashboard_panels_use_dark_colors_in_both_variants(self):
+        calendar = sample([0, 1, 2, 3])
+        days = normalize(calendar)
+        ns = {'s': 'http://www.w3.org/2000/svg'}
+        for theme in THEMES.values():
+            root = ET.fromstring(draw_dashboard(calendar, days, (22, 81, Counter({'Python': 100})), theme))
+            cards = root.findall('./s:g/s:svg', ns)
+            self.assertEqual(cards[0].find('.//s:rect', ns).attrib['fill'], CARD_THEME['bg'])
+            self.assertEqual(cards[1].find('.//s:rect', ns).attrib['fill'], CARD_THEME['bg'])
+            for card in cards[:2]:
+                self.assertTrue(any(t.attrib.get('fill') == CARD_THEME['fg'] for t in card.findall('.//s:text', ns)))
 
 
 if __name__ == "__main__":
