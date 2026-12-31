@@ -15,9 +15,9 @@
 <!-- One dashboard image keeps the streak card, public stats and animated heatmap in sync. -->
 <a href="https://github.com/adityakollapudi#contribution-graph">
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/contribution-calendar-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/contribution-calendar-light.svg" />
-  <img alt="GitHub contributions, streaks, repository stats, top languages and heatmap" src="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/contribution-calendar-dark.svg" width="100%" />
+  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/refs/heads/output/contribution-calendar-dark.svg" />
+  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/refs/heads/output/contribution-calendar-light.svg" />
+  <img alt="GitHub contributions, streaks, repository stats, top languages and heatmap" src="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/refs/heads/output/contribution-calendar-dark.svg" width="100%" />
 </picture>
 </a>
 
