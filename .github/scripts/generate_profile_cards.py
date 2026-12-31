@@ -27,7 +27,7 @@ query($login: String!) {
 LEVELS = ["NONE", "FIRST_QUARTILE", "SECOND_QUARTILE", "THIRD_QUARTILE", "FOURTH_QUARTILE"]
 THEMES = {
     "dark": {"bg": "#0A101F", "fg": "#F8FAFC", "muted": "#94A3B8", "border": "#30363d",
-             "accent": "#22D3EE", "palette": ["#161b22", "#0e4429", "#006d32", "#26a641", "#39d353"]},
+             "accent": "#22D3EE", "palette": ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]},
     "light": {"bg": "#FFFFFF", "fg": "#0F172A", "muted": "#475569", "border": "#d0d7de",
               "accent": "#067A92", "palette": ["#ebedf0", "#9be9a8", "#40c463", "#30a14e", "#216e39"]},
 }
@@ -69,17 +69,27 @@ def normalize(calendar):
 
 
 def streaks(days):
+    current, _, longest, _ = streak_details(days)
+    return current, longest
+
+
+def streak_details(days):
     longest = running = 0
-    for _, count, _ in days:
+    longest_range = None
+    for i, (day, count, _) in enumerate(days):
         running = running + 1 if count else 0
-        longest = max(longest, running)
+        if running > longest:
+            longest = running
+            longest_range = (days[i - running + 1][0], day)
     # An empty latest day does not break yesterday's streak until that day ends.
     current = 0
-    for _, count, _ in reversed(days[:-1] if days[-1][1] == 0 else days):
+    active_days = days[:-1] if days[-1][1] == 0 else days
+    for _, count, _ in reversed(active_days):
         if not count:
             break
         current += 1
-    return current, longest
+    current_range = (active_days[-current][0], active_days[-1][0]) if current else None
+    return current, current_range, longest, longest_range
 
 
 def label(x, y, value, color, size=14, anchor="start", weight="400"):
@@ -91,52 +101,105 @@ def rect(x, y, w, h, color, radius=3):
     return f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{radius}" fill="{color}"/>'
 
 
-def svg(parts, theme, height, description):
+def svg(parts, theme, height, description, framed=True):
+    background = (f'<rect x="1" y="1" width="1058" height="{height-2}" rx="12" '
+                  f'fill="{theme["bg"]}" stroke="{theme["border"]}"/>') if framed else ''
     return ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1060 '
             f'{height}" width="1060" height="{height}" role="img" '
             f'aria-label="{escape(description, quote=True)}">'
-            f'<title>{escape(description)}</title>'
-            f'<rect x="1" y="1" width="1058" height="{height-2}" rx="12" '
-            f'fill="{theme["bg"]}" stroke="{theme["border"]}"/>'
+            f'<title>{escape(description)}</title>' + background +
             '<g font-family="Segoe UI, Arial, sans-serif">' + "".join(parts) + '</g></svg>\n')
 
 
-def draw_calendar(calendar, days, theme):
-    current, longest = streaks(days)
+def date_span(bounds):
+    if not bounds:
+        return "No active streak"
+    first, last = bounds
+    if first == last:
+        return first.strftime("%b %d")
+    return f"{first:%b %d} - {last:%b %d}"
+
+
+def draw_streak_card(calendar, days, theme):
+    current, current_range, longest, longest_range = streak_details(days)
     total = calendar["totalContributions"]
     first, last = days[0][0], days[-1][0]
     period = f"{first:%b %d, %Y} – {last:%b %d, %Y}"
+    p = [rect(0, 0, 1060, 166, theme["bg"], 5),
+         '<path d="M353 17V149 M707 17V149" stroke="#22D3EE" stroke-width="1" opacity="0.8"/>',
+         label(176, 67, f"{total:,}", theme["fg"], 27, "middle", "700"),
+         label(176, 101, "Total Contributions", theme["muted"], 13, "middle"),
+         label(176, 127, period, theme["muted"], 11, "middle"),
+         '<circle cx="530" cy="58" r="36" fill="none" stroke="#A78BFA" stroke-width="4" stroke-dasharray="208 19" transform="rotate(-80 530 58)"/>',
+         '<path d="M530 12c-4 7 3 8 1 12-2 4-7 2-7-3-5 5-3 12 3 14 7 3 15-3 12-10-2 4-5 4-5 1 0-5-2-9-4-14Z" fill="#10B981" stroke="' + theme["bg"] + '" stroke-width="1.5"/>',
+         label(530, 67, current, theme["fg"], 27, "middle", "700"),
+         label(530, 119, "Current Streak", theme["accent"], 13, "middle", "700"),
+         label(530, 141, date_span(current_range), theme["muted"], 11, "middle"),
+         label(884, 67, longest, theme["fg"], 27, "middle", "700"),
+         label(884, 101, "Longest Streak", theme["muted"], 13, "middle"),
+         label(884, 127, date_span(longest_range), theme["muted"], 11, "middle")]
+    return svg(p, theme, 166, f"{total} contributions, {period}; current streak {current} days; longest streak {longest} days", framed=False)
+
+
+def snake_overlay(empty, x0, y0, step, cell):
+    # Find the longest uninterrupted row of zero-contribution dates. The
+    # decorative snake never covers a contribution or an out-of-range day.
+    best = []
+    for row in range(7):
+        for col in sorted(c for c, r in empty if r == row):
+            if (col - 1, row) in empty:
+                continue
+            run = []
+            while (col, row) in empty:
+                run.append((col, row))
+                col += 1
+            if len(run) > len(best):
+                best = run
+    if len(best) < 5:
+        return ''
+    movement = list(range(len(best) - 3))
+    movement += movement[-2:0:-1]
+    parts = ['<g class="decorative-snake" aria-hidden="true" pointer-events="none">',
+             '<style>@media (prefers-reduced-motion: reduce){.decorative-snake{display:none}}</style>']
+    for index, color in enumerate(['#C084FC', '#A855F7', '#9D25A8', '#800080']):
+        positions = [best[start + index] for start in movement]
+        values = ';'.join(f'{x0+c*step} {y0+r*step}' for c, r in positions)
+        c, r = positions[0]
+        parts.append(f'<g transform="translate({x0+c*step} {y0+r*step})">'
+                     f'<animateTransform attributeName="transform" type="translate" values="{values}" '
+                     f'calcMode="discrete" dur="{max(3, len(movement)*0.24):.2f}s" repeatCount="indefinite"/>'
+                     + rect(0, 0, cell, cell, color, 3) + '</g>')
+    parts.append('</g>')
+    return ''.join(parts)
+
+
+def draw_calendar(calendar, days, theme):
+    total = calendar["totalContributions"]
+    first, last = days[0][0], days[-1][0]
     p = []
-    for x, value, caption in [(180, total, "Contributions"), (530, current, "Current streak (days)"),
-                              (880, longest, "Longest streak (days)")]:
-        p += [label(x, 43, f"{value:,}", theme["fg"], 29, "middle", "700"),
-              label(x, 65, caption, theme["accent"], 13, "middle", "600")]
-    p.append(label(530, 91, period + " · GitHub contribution calendar", theme["muted"], 12, "middle"))
     start = first - timedelta(days=(first.weekday() + 1) % 7)
     cols = (last - start).days // 7 + 1
-    step = min(18, 954 // cols)
-    cell = step - 3
-    x0, y0 = 75, 129
-    for row, name in [(1, "Mon"), (3, "Wed"), (5, "Fri")]:
-        p.append(label(26, y0 + row * step + cell - 2, name, theme["muted"], 12))
+    step = min(19, 1010 // cols)
+    cell = step - 4
+    x0, y0 = (1060 - (cols * step - 4)) // 2, 23
     last_month = None
     last_month_col = -3
+    empty = set()
     for day, count, level in days:
         offset = (day - start).days
         col, row = divmod(offset, 7)
         month = (day.year, day.month)
         if month != last_month and col - last_month_col >= 3:
-            p.append(label(x0 + col * step, y0 - 9, day.strftime("%b"), theme["muted"], 12))
+            p.append(label(x0 + col * step, y0 - 8, day.strftime("%b"), theme["muted"], 11))
             last_month, last_month_col = month, col
         cell_svg = rect(x0 + col * step, y0 + row * step, cell, cell, theme["palette"][level])
         title = f"{day.isoformat()}: {count} contribution{'s' if count != 1 else ''}"
         p.append(cell_svg.replace("/>", f"><title>{title}</title></rect>"))
-    legend_y = y0 + 7 * step + 15
-    p.append(label(850, legend_y + 11, "Less", theme["muted"], 12, "end"))
-    for i, color in enumerate(theme["palette"]):
-        p.append(rect(860 + i * 18, legend_y, 14, 14, color))
-    p.append(label(955, legend_y + 11, "More", theme["muted"], 12))
-    return svg(p, theme, legend_y + 31, f"{total} contributions, {period}; current streak {current} days; longest streak {longest} days")
+        if count == 0:
+            empty.add((col, row))
+    p.append(snake_overlay(empty, x0, y0, step, cell))
+    return svg(p, theme, y0 + 7 * step + 4,
+               f"{total} contributions, {first.isoformat()} to {last.isoformat()}", framed=False)
 
 
 def fetch_public_stats(username, token):
@@ -186,6 +249,22 @@ def draw_public_stats(stats, theme):
     return svg(p, theme, 197, "Public repository statistics and top languages")
 
 
+def draw_dashboard(calendar, days, stats, theme):
+    """One atomic image: streak, stats, and heatmap in the original order."""
+    cards = [draw_streak_card(calendar, days, theme),
+             draw_public_stats(stats, theme), draw_calendar(calendar, days, theme)]
+    import xml.etree.ElementTree as ET
+    offset = 0
+    parts = []
+    for card in cards:
+        height = int(ET.fromstring(card).attrib['height'])
+        parts.append(card.replace('<svg ', f'<svg x="0" y="{offset}" ', 1))
+        offset += height + 13
+    total = calendar['totalContributions']
+    return svg(parts, theme, offset - 13,
+               f"GitHub profile dashboard: {total} contributions in the displayed period", framed=False)
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--user", required=True)
@@ -197,7 +276,7 @@ def main():
     stats = fetch_public_stats(args.user, token)
     args.out.mkdir(parents=True, exist_ok=True)
     for name, theme in THEMES.items():
-        (args.out / f"contribution-calendar-{name}.svg").write_text(draw_calendar(calendar, days, theme), encoding="utf-8")
+        (args.out / f"contribution-calendar-{name}.svg").write_text(draw_dashboard(calendar, days, stats, theme), encoding="utf-8")
         (args.out / f"profile-stats-{name}.svg").write_text(draw_public_stats(stats, theme), encoding="utf-8")
     print(f"Verified {calendar['totalContributions']} contributions across {len(days)} calendar days ({days[0][0]} to {days[-1][0]})")
 

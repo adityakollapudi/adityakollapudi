@@ -12,20 +12,14 @@
 
 <div align="center">
 
-<!-- Contribution totals, streaks and daily squares use the same GitHub calendar. -->
+<!-- One dashboard image keeps the streak card, public stats and animated heatmap in sync. -->
 <a href="https://github.com/adityakollapudi#contribution-graph">
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/contribution-calendar-dark.svg" />
   <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/contribution-calendar-light.svg" />
-  <img alt="GitHub contributions calendar and streaks" src="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/contribution-calendar-dark.svg" width="100%" />
+  <img alt="GitHub contributions, streaks, repository stats, top languages and heatmap" src="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/contribution-calendar-dark.svg" width="100%" />
 </picture>
 </a>
-
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/profile-stats-dark.svg" />
-  <source media="(prefers-color-scheme: light)" srcset="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/profile-stats-light.svg" />
-  <img alt="GitHub public repository stats and top languages" src="https://raw.githubusercontent.com/adityakollapudi/adityakollapudi/output/profile-stats-dark.svg" width="100%" />
-</picture>
 
 </div>
 <div align="center">

@@ -3,7 +3,9 @@ import xml.etree.ElementTree as ET
 from collections import Counter
 from datetime import date, timedelta
 
-from generate_profile_cards import LEVELS, THEMES, draw_calendar, draw_public_stats, normalize, streaks
+from generate_profile_cards import (LEVELS, THEMES, draw_calendar, draw_dashboard,
+                                    draw_public_stats, draw_streak_card, normalize, streaks,
+                                    streak_details, snake_overlay)
 
 
 def sample(counts, start=date(2026, 12, 26)):
@@ -70,6 +72,45 @@ class CalendarTests(unittest.TestCase):
             self.assertIn("80.0%", svg)
             self.assertIn("20.0%", svg)
             ET.fromstring(draw_public_stats((0, 0, Counter()), theme))
+
+    def test_original_streak_card_and_dates(self):
+        calendar = sample([0, 1, 2, 3, 4, 4])
+        days = normalize(calendar)
+        self.assertEqual(streak_details(days), (5, (date(2026, 12, 27), date(2026, 12, 31)),
+                                                5, (date(2026, 12, 27), date(2026, 12, 31))))
+        for theme in THEMES.values():
+            output = draw_streak_card(calendar, days, theme)
+            tree = ET.fromstring(output)
+            self.assertIn('Total Contributions', output)
+            self.assertIn('Current Streak', output)
+            self.assertIn('Longest Streak', output)
+            self.assertIn('Dec 27 - Dec 31', output)
+            self.assertIsNotNone(tree.find('.//{http://www.w3.org/2000/svg}circle'))
+
+    def test_snake_only_animates_on_empty_dates(self):
+        empty = {(col, 3) for col in range(12)} | {(20, 5)}
+        output = snake_overlay(empty, 10, 23, 19, 15)
+        tree = ET.fromstring(output)
+        for animation in tree.findall('.//animateTransform'):
+            for point in animation.attrib['values'].split(';'):
+                x, y = map(int, point.split())
+                self.assertIn(((x - 10) // 19, (y - 23) // 19), empty)
+        self.assertEqual(len(tree.findall('.//animateTransform')), 4)
+        self.assertEqual(snake_overlay({(0, 0), (2, 0)}, 10, 23, 19, 15), '')
+
+    def test_dashboard_card_order_and_verified_totals(self):
+        calendar = sample([0] * 360 + [32, 35, 3, 4, 1], date(2026, 1, 1))
+        days = normalize(calendar)
+        for theme in THEMES.values():
+            output = draw_dashboard(calendar, days, (3, 5, Counter({'Python': 100})), theme)
+            root = ET.fromstring(output)
+            ns = {'s': 'http://www.w3.org/2000/svg'}
+            cards = root.findall('./s:g/s:svg', ns)
+            self.assertEqual(len(cards), 3)
+            self.assertIn('current streak', cards[0].attrib['aria-label'])
+            self.assertIn('repository statistics', cards[1].attrib['aria-label'])
+            self.assertIn('2026-12-29: 3 contributions', output)
+            self.assertEqual(int(cards[-1].attrib['y']) + int(cards[-1].attrib['height']), int(root.attrib['height']))
 
 
 if __name__ == "__main__":
