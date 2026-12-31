@@ -1,8 +1,9 @@
-name: Generate contribution snake
+name: Update profile contribution calendar
 
 on:
   schedule:
-    - cron: "0 0 * * *"
+    # Refresh hourly, offset from the top of the hour to reduce scheduling delays.
+    - cron: "17 * * * *"
   workflow_dispatch:
   push:
     branches:
@@ -11,22 +12,26 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: profile-contribution-cards
+  cancel-in-progress: false
+
 jobs:
   generate:
     runs-on: ubuntu-latest
     steps:
-      - name: Generate snake SVGs
-        uses: Platane/snk@v3
-        with:
-          github_user_name: adityakollapudi
-          outputs: |
-            dist/github-contribution-grid-snake.svg
-            dist/github-contribution-grid-snake-dark.svg?palette=github-dark
-
+      - name: Checkout generator
+        uses: actions/checkout@v4
+      - name: Test calendar calculations
+        run: python3 .github/scripts/test_profile_cards.py
+      - name: Generate calendar and statistics
+        run: python3 .github/scripts/generate_profile_cards.py --user "${{ github.repository_owner }}" --out dist
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
       - name: Publish generated SVGs
         uses: crazy-max/ghaction-github-pages@v4
         with:
           target_branch: output
           build_dir: dist
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GITHUB_TOKEN: ${{ github.token }}
